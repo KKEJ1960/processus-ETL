@@ -1,0 +1,83 @@
+name: tp-etl-airflow
+
+services:
+  
+  http:
+    image: nginx:alpine
+    configs:
+      source: data_csv
+        target: /usr/share/nginx/html/data.csv
+
+  
+  dwh:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: dwh
+      POSTGRES_PASSWORD: dwh
+      POSTGRES_DB: dwh
+    volumes:
+      dwh_data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -h localhost -U dwh
+      interval: 5s
+      retries: 10
+
+  
+  airflow-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: airflow
+      POSTGRES_DB: airflow
+    volumes:
+      airflow_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -h localhost -U airflow
+      interval: 5s
+      retries: 10
+
+  
+  airflow:
+    image: apache/airflow:3.1.8
+    depends_on:
+      http:
+        condition: service_started
+      dwh:
+        condition: service_healthy
+      airflow-db:
+        condition: service_healthy
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db:5432/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      AIRFLOW__CORE__FERNET_KEY: S-T9kQoM9vC3IPOqAOHWC3_Wee9CcIvx2Gvg8mmp1QY=
+    volumes:
+      ./dagetl.py:/opt/airflow/dags/dagetl.py
+      ./connections.json:/opt/airflow/connections.json
+    ports:
+       "8080:8080"
+    command: >
+      bash -c "airflow db migrate
+      && airflow connections import --overwrite /opt/airflow/connections.json
+      && airflow standalone"
+
+
+configs:
+  data_csv:
+    content: 
+      id,country,request,packet_size
+      1,FR,http://duckduck.fr/1,13
+      2,ES,http://duckduck.es/2,4878
+      3,FR,http://duckduck.fr/3,23
+      4,DE,http://duckduck.de/4,457
+      5,FR,http://duckduck.fr/5,43
+      6,DE,http://duckduck.de/6,857
+      7,FR,http://duckduck.fr/7,13
+      8,GB,http://duckduck.gb/8,457
+      9,GB,http://duckduck.go/9,5157
+      10,US,http://duckduck.us/10,87
+
+volumes:
+  dwh_data:
+  airflow_db_data:

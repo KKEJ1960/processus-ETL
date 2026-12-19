@@ -1,0 +1,22 @@
+{
+    "http_source": {
+      "conn_type": "http",
+      "description": "Service HTTP qui expose data.csv",
+      "login": "",
+      "password": "",
+      "host": "http",
+      "port": 80,
+      "schema": "http",
+      "extra": ""
+    },
+    "postgres_dwh": {
+      "conn_type": "postgres",
+      "description": "Entrepot de donnees (dimensions et faits)",
+      "login": "dwh",
+      "password": "dwh",
+      "host": "dwh",
+      "port": 5432,
+      "schema": "dwh",
+      "extra": ""
+    }
+  }
